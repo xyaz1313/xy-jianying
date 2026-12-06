@@ -80,6 +80,13 @@ def main():
             t_us += n
     total = t_us
 
+    # 2026-12-02 护栏：visual_plan 必须是用同一份 EDL 算的（spec.json 的 edl 字段指着旧 EDL 时，大字时间轴整体漂移，
+    # 片尾差 13 s 且顺序错乱——「落地坑3」实踩）。对不上就直接停，别建一个注定返工的草稿。
+    vt = float(V.get("total", 0))
+    if abs(vt - total / 1e6) > 2.0:
+        raise SystemExit(f"visual_plan 总时长 {vt:.2f}s ≠ EDL 实际 {total / 1e6:.2f}s："
+                         "spec.json 的 edl 字段多半指着旧 EDL。改过来后重跑 visual_director.py 再 build。")
+
     F = ST["filter"]
     S.add_track(draft.TrackType.filter, "Filter")
     S.add_filter(getattr(draft.FilterType, F["name"]), trange(0, total), track_name="Filter", intensity=F["strength"])

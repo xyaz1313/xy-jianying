@@ -81,7 +81,8 @@ MARGIN_X, MARGIN_T = 0.016, 0.017
 
 
 def line_w(txt, size):
-    n = sum(ASCII_W if ord(c) < 128 else 1.0 for c in (txt or "").replace(" ", ""))
+    # 空格在剪映渲染时占宽（约 0.5 个 CJK），不删——否则墨水比盒子宽，贴边会被切（2026-12-02「先剪 50 条」的「先」出画）
+    n = sum(0.5 if c == " " else ASCII_W if ord(c) < 128 else 1.0 for c in (txt or ""))
     return CHAR_PER * size * n
 
 

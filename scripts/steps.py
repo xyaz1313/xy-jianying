@@ -701,7 +701,15 @@ def find_segment(text):
 def clone_keyword(template_text, t, text, color=None, x=None, y=None, size=None, anim=None):
     """Copy the template keyword clip, paste at t, then set content + colour + size + X/Y + animation
     (all of them on EVERY clone — the plan differs per keyword)."""
-    x0, y0 = find_segment(template_text)
+    try:
+        x0, y0 = find_segment(template_text)
+    except Pause:
+        # 2026-12-02: 450s 长片上 3s 大字只有 ~17px，标签 OCR 读不出 -> 克隆降级为新建（光效坑4 实踩）。
+        # 新建走 add_default_text_at + replace_content + style_keyword，与克隆的逐参数设置等价，只是慢一点。
+        add_default_text_at(t)
+        replace_content(text)
+        style_keyword(color or "FFFFFF", x, y, size, anim)
+        return
     jy_ui.click(x0, y0)
     time.sleep(0.4)
     jy_ui.keys("{Ctrl}c", wait=0.3)
@@ -726,21 +734,25 @@ def clone_keyword(template_text, t, text, color=None, x=None, y=None, size=None,
 def _purple_right_edge(y, x0, x1):
     import numpy as np
     x0, x1 = int(max(0, x0 - 4)), int(x1)
-    im = np.asarray(jy_ui.grab((x0, int(y) - 3, x1, int(y) + 3))).astype(int).mean(axis=0)
-    purple = (im[:, 2] > 110) & (im[:, 2] - im[:, 0] > 40)
-    xs = np.nonzero(purple)[0]
+    im = np.asarray(jy_ui.grab((x0, int(y) - 6, x1, int(y) + 7))).astype(int)
+    R, G, B = im[:, :, 0], im[:, :, 1], im[:, :, 2]
+    purple = (B > 110) & (B - R > 30) & (B - G > 40)
+    col = purple.max(axis=0)                     # 2026-12-02: max 列检（老版 mean 把一两行高的色带稀释没了，450s 长片实测）
+    xs = np.nonzero(col)[0]
     if not len(xs):
         return None
     # the clip's icon/label interrupts the purple fill, so take the right-most purple pixel in the window
     return x0 + int(xs.max())
 
 
-def _purple_row(x0, x1):
+def _purple_row(x0, x1, need=None):
     """y of the top-most timeline row ABOVE the main track that has a solid purple (filter) bar near x0, or None.
     v0.8: found by colour (a 3-s clip on a long timeline shows no label). v1.1.1 (acceptance test, 2026-11-19): the
     owner's video has purple lights — scattered purple pixels in the MAIN track's thumbnails were taken for a filter,
     so no filter was added and the main clip was dragged instead. Now: only rows above the main track, and only a
-    solid run ≥ S(24) px of filter purple (≈ 90, 75, 200) counts; magenta (≈ 230, 60, 240) is excluded."""
+    solid run ≥ S(24) px of filter purple (≈ 90, 75, 200) counts; magenta (≈ 230, 60, 240) is excluded.
+    2026-12-02: need 可传小值（默认 S(24)）——450s 长片上 1s 的滤镜只有十几像素，add_filter_full 刚加完滤镜
+    在 x_of(0) 附近验的时候用 need=6（此时滤镜刚落在 0 秒，误报可接受）。"""
     import numpy as np
     r = tl.L["tl"]
     top = int(r[1]) + S(40)
@@ -750,7 +762,7 @@ def _purple_row(x0, x1):
     im = np.asarray(jy_ui.grab((int(x0), top, int(x1), bottom))).astype(int)
     R, G, B = im[:, :, 0], im[:, :, 1], im[:, :, 2]
     purple = (B > 130) & (R > 60) & (R < 205) & (B - G > 60) & (B - R > 40)
-    need = S(24)
+    need = S(24) if need is None else need
     good = []
     for yy in range(purple.shape[0]):
         run = best = 0
@@ -802,7 +814,7 @@ def add_filter_full(name=None, strength=None, total=None):
         time.sleep(1.2)
         scroll_tracks_top()
         tl.calibrate()
-        y = wait_for(lambda: _purple_row(tl.x_of(0) - 2, tl.x_of(6)), 8, what="新滤镜片段（紫色）")
+        y = wait_for(lambda: _purple_row(tl.x_of(0) - 2, tl.x_of(6), need=6), 8, what="新滤镜片段（紫色）")
     end = total or (tl.total_frames() / tl.FPS)
 
     def purple_at(x):

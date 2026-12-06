@@ -68,7 +68,9 @@ metadata:
 | 8 | 封面 | `cover_frames.py`（打分挑帧：不露牙、眼睛有神；原画与小图同一帧）→ 用户挑 → `cover_render.py`（横版 16:9 + 竖版 3:4） | ✅ 用户挑帧和文案 |
 | 9 | **留在草稿箱，用户检查、手动改** | 不导出；截 2–3 帧核对大字位置 / 字幕 / 美颜 | ✅ 用户 |
 | 10 | 导出（用户说了才做） | `export_draft.py <草稿名> "YYYY-MM-DD 标题" --covers 横版 竖版`（见铁律 2） | 用户发布 |
-| 6′ | （可选）**拍过程**：剪映里实时剪 + 光效层 | `live_run.py job.json`（适合 1–3 分钟的短片；长片会慢、会卡，见 CHANGELOG v1.2） | 可用相机拍下全过程 |
+| 6′ | （可选）**拍过程**：剪映里实时剪 + 光效层 | **`demo_run.py job.json`（2026-12-02 封装，光效坑4 全程验证）**：建裸草稿（滤镜文件级）→ 自动补 layout/state → 登记 root_meta → MKV 录屏 → `live_run --from 2 --skip 3` → 停录屏 remux MP4。录制约 30 分钟（剪映界面速度，期间别碰屏幕）；成片按过程演示手册加速到 2:30–3:00 | 录屏自动 |
+
+`demo_run.py` 的 job.json 与 live_run 相同（`edl/tx/visual_plan/draft/hotwords`），内部已带三道护栏：草稿已存在拒建（防叠两层）、utf-8 提醒、layout 自动生成。底层 `live_run.py` 的原样保留，手动分步跑也可以（适合 1–3 分钟短片；长片会慢，见 CHANGELOG v1.2）。
 
 情绪 → 颜色 → 入场（`style.json` keyword.moods）：`bait` 钱 / 好奇 → `FFE600` 黄 → 打字机I · `warn` 警告 / 硬观点 → `FF287F` 玫红 → 放大 · `us` 我方观点 → `2BE36B` 绿 → 向上弹入。第二行永远白色。
 
@@ -86,5 +88,5 @@ metadata:
 
 ## 目录
 `SKILL.md` · `README.md` · `LICENSE` · `VERSION` · `CHANGELOG.md` · `config.example.json` · `style.json` · `install.ps1`（Windows）· `install.sh` + `run.sh`（Mac / Linux）· `MAC-TEST.md` · `requirements.txt` ·
-`agents/openai.yaml` · `scripts/`（**v1.2 主路线**：`cut_points.py` `listen_back.py` `retx.py` `asr.py` `subs_from_cut.py` `build_full.py` `beauty_all.py` `export_draft.py`；导演层：`transcribe.py` `script_director.py` `visual_director.py` `render_edl.py` `cover_frames.py` `cover_render.py`；界面层：`steps.py` `panel.py` `timeline.py` `jy_ui.py` `osctl.py` `live_run.py` `overlay/`；`platform_env.py` `doctor.py` `tests/`）·
+`agents/openai.yaml` · `scripts/`（**v1.2 主路线**：`cut_points.py` `listen_back.py` `retx.py` `asr.py` `subs_from_cut.py` `build_full.py` `beauty_all.py` `export_draft.py`；导演层：`transcribe.py` `script_director.py` `visual_director.py` `render_edl.py` `cover_frames.py` `cover_render.py`；界面层：`steps.py` `panel.py` `timeline.py` `jy_ui.py` `osctl.py` `live_run.py` `demo_run.py`（光效全程封装） `overlay/`；`platform_env.py` `doctor.py` `tests/`）·
 `references/`（house-style、environment、script-director、process-demo-director、live-edit-internals）· `assets/` · `evals/evals.json`

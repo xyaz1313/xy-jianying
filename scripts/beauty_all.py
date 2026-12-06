@@ -83,11 +83,16 @@ def main():
         time.sleep(0.6)
         jy_ui.keys("{Ctrl}a", wait=1.0)
         tabs = steps.panel_tabs()
-        if "画面" not in tabs or "文本" in tabs:
+        # v1.2.2: 剪映新版右栏第一页叫「属性」（旧版叫「画面」）；两种都认。「文本」在 = 选中的不全是视频片段，仍然拦。
+        if "文本" in tabs or ("画面" not in tabs and "属性" not in tabs):
             raise Pause(f"全选后不是「只有视频片段」的面板：{tabs}")
         if frames() != f0:
             raise Pause("全选后总长变了")
-        panel.tab("画面")
+        # v1.2.2: 剪映新版右栏叫「属性」（旧版「画面」），美颜美体页签在两者下面都能找到
+        try:
+            panel.tab("画面")
+        except LookupError:
+            panel.tab("属性")
         panel.tab("美颜美体", sub=True)
         time.sleep(1.0)
         panel.scroll(15, down=False)

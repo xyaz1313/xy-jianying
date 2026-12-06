@@ -100,6 +100,11 @@ def main():
             # So: go to the home page first; the build happens with no draft open; open_draft then checks the card.
             if len(J["draft"]) > 5:
                 raise Pause(f"草稿名「{J['draft']}」太长（首页会截断）：用 5 个字以内的唯一名字")
+            # 2026-12-02 护栏：草稿已存在就拒建——build 成功但 state 没写成（崩在 print 上）时重跑，wrapper 是
+            # 「Loading existing project」再 add_segment，同一素材叠成两层视频轨（「光效坑4」实踩）。
+            import platform_env
+            if pathlib.Path(platform_env.drafts_root(), J["draft"]).is_dir():
+                raise Pause(f"草稿「{J['draft']}」已存在：再 build 会叠两层视频轨。先删掉它或换个名字。")
             if steps.jianying_running() and steps.in_editor():   # v1.2 (#39): 剪映 quit (rule 9) = no window
                 steps.go_home()
             lay_p = str(state_p.with_suffix(".layout.json"))
